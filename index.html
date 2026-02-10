@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eaux rapides - طلب متعدد</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #e0f7fa;
+    color: #006064;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 { font-size: 2em; margin-bottom: 5px; }
+  p { font-size: 1.2em; margin-bottom: 20px; }
+
+  select, input, button {
+    padding: 10px;
+    margin: 8px 0;
+    width: 90%;
+    max-width: 300px;
+    border-radius: 8px;
+    border: 1px solid #006064;
+    font-size: 1em;
+  }
+
+  button {
+    background-color: #00838f;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  button:hover { background-color: #006064; }
+
+  table {
+    width: 100%;
+    max-width: 600px;
+    margin: 15px auto;
+    border-collapse: collapse;
+  }
+  th, td {
+    border: 1px solid #006064;
+    padding: 8px;
+    text-align: center;
+  }
+  th { background-color: #b2ebf2; }
+</style>
+</head>
+<body>
+
+<h1>eaux rapides</h1>
+<p>أضف عدة منتجات في طلب واحد!</p>
+
+<!-- اختيار المنتج -->
+<select id="size" onchange="updateTypes()">
+  <option value="">اختر الحجم</option>
+  <option value="0.5">0.5 لتر</option>
+  <option value="1.5">1.5 لتر</option>
+  <option value="5.5">5.5 لتر</option>
+</select><br>
+
+<select id="type" disabled onchange="updateUnitPrice()">
+  <option value="">اختر النوع</option>
+</select><br>
+
+<input type="number" id="quantity" value="1" min="1" placeholder="الكمية"><br>
+
+<p id="unitPrice">السعر للقطعة: -- دج</p>
+
+<button onclick="addProduct()">أضف للطلب</button>
+
+<!-- قائمة الطلبات -->
+<h2>الطلب الحالي</h2>
+<table id="orderTable">
+  <thead>
+    <tr>
+      <th>النوع</th>
+      <th>الحجم</th>
+      <th>الكمية</th>
+      <th>السعر الفردي</th>
+      <th>السعر الكلي</th>
+      <th>حذف</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<p id="finalTotal">السعر الكلي النهائي: 0 دج</p>
+
+<!-- بيانات الزبون -->
+<input type="text" id="name" placeholder="الاسم"><br>
+<input type="text" id="phone" placeholder="رقم الهاتف"><br>
+<input type="text" id="address" placeholder="العنوان"><br>
+
+<button onclick="sendWhatsApp()">اطلب الآن</button>
+
+<script>
+const prices = {
+  "0.5": { "قنطرة": 20000, "بسباسة": 20000, "نوة": 19000, "مجانة": 18000 },
+  "1.5": { "بسباسة": 20000, "قديلة": 21000, "نوة": 18000, "بوقلاز": 20000, "لا لا لويزة": 18000 },
+  "5.5": { "قنطرة": 8000, "جرجرة": 8000, "تيكجدة": 8500 }
+};
+
+let orderList = [];
+
+function updateTypes() {
+  const size = document.getElementById('size').value;
+  const typeSelect = document.getElementById('type');
+  typeSelect.innerHTML = '<option value="">اختر النوع</option>';
+  if(size){
+    typeSelect.disabled = false;
+    for(const type in prices[size]){
+      const option = document.createElement('option');
+      option.value = type;
+      option.text = `${type} – ${prices[size][type].toLocaleString()} دج`;
+      typeSelect.add(option);
+    }
+  } else {
+    typeSelect.disabled = true;
+  }
+  updateUnitPrice();
+}
+
+function updateUnitPrice() {
+  const size = document.getElementById('size').value;
+  const type = document.getElementById('type').value;
+  if(size && type){
+    document.getElementById('unitPrice').textContent = `السعر للقطعة: ${prices[size][type].toLocaleString()} دج`;
+  } else {
+    document.getElementById('unitPrice').textContent = `السعر للقطعة: -- دج`;
+  }
+}
+
+function addProduct() {
+  const size = document.getElementById('size').value;
+  const type = document.getElementById('type').value;
+  const qty = parseInt(document.getElementById('quantity').value) || 1;
+
+  if(!size || !type){
+    alert("اختر الحجم والنوع أولاً!");
+    return;
+  }
+
+  const unit = prices[size][type];
+  orderList.push({size,type,qty,unit});
+  renderOrder();
+}
+
+function renderOrder() {
+  const tbody = document.querySelector('#orderTable tbody');
+  tbody.innerHTML = '';
+  let total = 0;
+  orderList.forEach((item,index)=>{
+    const row = document.createElement('tr');
+    const itemTotal = item.unit * item.qty;
+    total += itemTotal;
+    row.innerHTML = `
+      <td>${item.type}</td>
+      <td>${item.size} لتر</td>
+      <td>${item.qty}</td>
+      <td>${item.unit.toLocaleString()} دج</td>
+      <td>${itemTotal.toLocaleString()} دج</td>
+      <td><button onclick="removeProduct(${index})">حذف</button></td>
+    `;
+    tbody.appendChild(row);
+  });
+  document.getElementById('finalTotal').textContent = `السعر الكلي النهائي: ${total.toLocaleString()} دج`;
+}
+
+function removeProduct(index){
+  orderList.splice(index,1);
+  renderOrder();
+}
+
+function sendWhatsApp() {
+  const name = document.getElementById('name').value;
+  const phone = document.getElementById('phone').value;
+  const address = document.getElementById('address').value;
+
+  if(orderList.length===0 || !name || !phone || !address){
+    alert("الرجاء ملء جميع الحقول وإضافة منتجات!");
+    return;
+  }
+
+  let message = `طلب جديد – eaux rapides\nالاسم: ${name}\nالهاتف: ${phone}\n`;
+  orderList.forEach((item,i)=>{
+    const itemTotal = item.unit * item.qty;
+    message += `\n${i+1}. النوع: ${item.type}\n   الحجم: ${item.size} لتر\n   الكمية: ${item.qty}\n   السعر للقطعة: ${item.unit.toLocaleString()} دج\n   السعر الكلي: ${itemTotal.toLocaleString()} دج\n`;
+  });
+  const finalTotal = orderList.reduce((acc,item)=>acc + item.unit*item.qty,0);
+  message += `\nالسعر الكلي النهائي: ${finalTotal.toLocaleString()} دج\nالعنوان: ${address}\nالدفع: عند الاستلام`;
+
+  // الرقم الجديد
+  const url = "https://wa.me/213556773868?text=" + encodeURIComponent(message);
+  window.open(url,"_blank");
+}
+</script>
+
+</body>
+</html>
